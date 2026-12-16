@@ -1,0 +1,5 @@
+*.ipk
+SHA256SUMS
+/autosocks
+.DS_Store
+__pycache__/

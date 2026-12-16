@@ -1,0 +1,39 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="288" viewBox="0 0 1200 288" role="img" aria-labelledby="title desc">
+  <title id="title">Auto SOCKS for GL.iNet</title>
+  <desc id="desc">A two-tone sock with a Wi-Fi signal. Two paths connect a travel router to the internet, one directly and one through a proxy.</desc>
+  <defs>
+    <pattern id="grid" width="24" height="24" patternUnits="userSpaceOnUse"><circle cx="12" cy="12" r="1.4" fill="#31545c"/></pattern>
+    <clipPath id="sock"><path d="M100 94h70v75c0 16-9 29-24 35l-49 20a30 30 0 0 1-23-55l26-11Z"/></clipPath>
+  </defs>
+  <rect width="1200" height="288" rx="24" fill="#0c2833"/>
+  <rect x="720" y="18" width="456" height="252" rx="12" fill="url(#grid)"/>
+  <g clip-path="url(#sock)">
+    <path fill="#76efcf" d="M46 86h140v150H46z"/>
+    <path fill="#ffb05b" d="M90 92h90v22H90zM58 154a52 52 0 0 1 42 73l-54 6z"/>
+    <circle cx="170" cy="178" r="30" fill="#ffb05b"/>
+    <path stroke="#0c2833" stroke-width="6" d="M95 124h84"/>
+  </g>
+  <g fill="none" stroke="#76efcf" stroke-linecap="round" stroke-width="8">
+    <path d="M102 64q33-27 66 0M118 78q17-14 34 0"/>
+  </g>
+  <g font-family="Helvetica Neue, Helvetica, Arial, sans-serif">
+    <text x="218" y="149" font-weight="700" font-size="88" letter-spacing="-3.5" fill="#f7fffa">Auto SOCKS</text>
+    <text x="223" y="201" font-size="32" fill="#bde2e4">SOCKS5 for GL.iNet travel routers</text>
+  </g>
+  <g fill="none" stroke-width="6" stroke-linecap="round" stroke-linejoin="round">
+    <path stroke="#799aa0" stroke-dasharray="4 14" d="M859 144h195"/>
+    <path stroke="#76efcf" d="M825 144c53 0 34-76 91-76h81c56 0 38 76 88 76"/>
+    <path stroke="#76efcf" d="M825 144c53 0 34 76 91 76h81c56 0 38-76 88-76" opacity=".25"/>
+    <g fill="#0c2833" stroke="#f7fffa">
+      <path d="M782 142v-42m64 42v-42"/>
+      <rect x="766" y="130" width="96" height="38" rx="11"/>
+      <circle cx="1087" cy="144" r="39"/>
+      <ellipse cx="1087" cy="144" rx="16" ry="39"/>
+      <path d="M1048 144h78"/>
+    </g>
+    <path stroke="#76efcf" d="M784 149h1m13 0h1m13 0h1"/>
+    <rect x="937" y="48" width="40" height="40" rx="10" fill="#ffb05b" stroke="#0c2833"/>
+    <path stroke="#0c2833" stroke-width="4" d="M950 68h14m-6-6 6 6-6 6"/>
+    <circle cx="957" cy="220" r="9" fill="#0c2833" stroke="#42636b"/>
+  </g>
+</svg>

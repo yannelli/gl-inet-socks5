@@ -1,0 +1,10 @@
+{
+  "index": 105,
+  "view": "autosocks",
+  "title": "Auto SOCKS",
+  "level": 2,
+  "parent": "applications",
+  "parent_icon": "application",
+  "parent_index": 55,
+  "show_mode": ["router"]
+}
