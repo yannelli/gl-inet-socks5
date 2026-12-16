@@ -3,10 +3,12 @@ local json = require 'cjson'
 local M = {}
 local state_file = '/var/run/autosocks.json'
 
+local modes = { wireguard = true, tailscale = true, both = true, tcp = true }
+
 local function valid(p)
     if type(p) ~= 'table' or type(p.host) ~= 'string' or type(p.port) ~= 'number'
         or p.port < 1 or p.port > 65535 or p.port % 1 ~= 0
-        or (p.mode ~= 'wireguard' and p.mode ~= 'tcp') then return false end
+        or not modes[p.mode] then return false end
     if p.host == '' then return true end
     if not p.host:match('^%d+%.%d+%.%d+%.%d+$') then return false end
     for part in p.host:gmatch('%d+') do

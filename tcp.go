@@ -13,8 +13,8 @@ import (
 
 func serveRedirect(ctx context.Context, proxy string, dns http.RoundTripper, c *net.TCPConn, dst netip.AddrPort) {
 	defer c.Close()
-	defer context.AfterFunc(ctx, func() { c.Close() })()
 	if dst.Port() == 53 {
+		defer context.AfterFunc(ctx, func() { c.Close() })()
 		serveTCPQueries(ctx, dns, c)
 		return
 	}
@@ -22,6 +22,11 @@ func serveRedirect(ctx context.Context, proxy string, dns http.RoundTripper, c *
 	if err != nil {
 		return
 	}
+	bridgeTCP(ctx, c, upstream)
+}
+
+func bridgeTCP(ctx context.Context, c *net.TCPConn, upstream net.Conn) {
+	defer context.AfterFunc(ctx, func() { c.Close() })()
 	defer upstream.Close()
 	defer context.AfterFunc(ctx, func() { upstream.Close() })()
 	done := make(chan struct{})

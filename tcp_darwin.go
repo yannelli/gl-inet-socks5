@@ -10,3 +10,9 @@ func startTCP(context.Context, string) (func(), error) {
 }
 
 func clearTCP() {}
+
+func startTailscale(context.Context, string) (*tailscaleRelay, error) {
+	return nil, errors.New("Tailscale redirection requires Linux")
+}
+
+func clearTailscale() {}

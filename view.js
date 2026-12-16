@@ -103,6 +103,12 @@ module.exports = {
     const disabled = !this.loaded || this.pending === 'set_config'
     const status = this.status
     const states = { disabled: 'Disabled', checking: 'Checking', waiting: 'Waiting', active: 'Active', error: 'Error' }
+    const modes = {
+      wireguard: ['WireGuard', 'Use the active wgclient2 tunnel. It needs one peer and a SOCKS5 server with UDP relay.'],
+      tailscale: ['Tailscale', 'Send the router’s Tailscale traffic through encrypted DERP relays over TCP. Direct UDP connections pause while this mode is active.'],
+      both: ['WireGuard + Tailscale', 'Use wgclient2 over UDP and Tailscale relays over TCP. Both VPNs must be running. If either fails, both return to normal routing.'],
+      tcp: ['TCP outside VPN', 'LAN devices send TCP traffic to public IPv4 addresses and DNS queries through SOCKS5 outside the VPN. Other UDP traffic and IPv6 follow your existing rules.']
+    }
     const weak = { color: 'var(--text-weak)' }
     const rowStyle = {
       display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between',
@@ -114,10 +120,9 @@ module.exports = {
         ? h('select', {
             class: 'el-input__inner', attrs: { id, disabled }, style: { appearance: 'auto' },
             on: { change: event => this.edit(key, event.target.value) }
-          }, [
-            h('option', { attrs: { value: 'wireguard' }, domProps: { selected: settings.mode === 'wireguard' } }, 'WireGuard'),
-            h('option', { attrs: { value: 'tcp' }, domProps: { selected: settings.mode === 'tcp' } }, 'TCP outside VPN')
-          ])
+          }, Object.keys(modes).map(value => h('option', {
+            key: value, attrs: { value }, domProps: { selected: settings.mode === value }
+          }, modes[value][0])))
         : h('input', {
             class: 'el-input__inner', attrs: { id, disabled, ...attrs },
             domProps: { value: settings[key] }, on: { input: event => this.edit(key, event.target.value) }
@@ -126,7 +131,7 @@ module.exports = {
         h('label', { attrs: { for: id }, style: { ...weak, minWidth: '110px' } }, label),
         h('div', {
           class: ['el-input', { 'is-disabled': disabled }],
-          style: { flex: '1 1 200px', maxWidth: '280px', minWidth: 0 }
+          style: { flex: '1 1 222px', maxWidth: 'max(280px, 55%)', minWidth: 0 }
         }, [control])
       ])
     }
@@ -164,9 +169,7 @@ module.exports = {
         field('SOCKS5 server', 'host', { placeholder: 'Automatic (gateway)' }),
         field('Port', 'port', { inputmode: 'numeric' }),
         field('Mode', 'mode'),
-        h('div', { style: { marginTop: '12px' } }, settings.mode === 'wireguard'
-          ? 'WireGuard needs an active wgclient2 tunnel with one peer and a SOCKS5 server that supports UDP relay.'
-          : 'LAN devices send TCP traffic to public IPv4 addresses and DNS queries through SOCKS5 outside the VPN. Other UDP traffic and IPv6 follow your existing rules.'),
+        h('div', { style: { marginTop: '12px' } }, (modes[settings.mode] || modes.wireguard)[1]),
         h('div', { style: { display: 'flex', flexWrap: 'wrap', justifyContent: 'center', gap: '10px', marginTop: '20px' } }, [
           button('Test', 'test', 'default'), button('Apply', 'set_config', 'primary')
         ]),

@@ -57,7 +57,11 @@ func settings() (config, error) {
 }
 
 func uplink(c config) (link, error) {
-	data, err := run("ip", "-4", "route", "get", "1.1.1.1")
+	args := []string{"-4", "route", "get", "1.1.1.1"}
+	if c.usesTailscale() {
+		args = append(args, "mark", "0x80000")
+	}
+	data, err := run("ip", args...)
 	if err != nil {
 		return link{}, errors.New("Waiting for an IPv4 uplink.")
 	}
@@ -89,7 +93,7 @@ func parseRoute(c config, route string) (link, error) {
 		return link{}, errors.New("No usable proxy address. Specify an IPv4 address or check the gateway.")
 	}
 	port, err := strconv.ParseUint(c.Port, 10, 16)
-	if err != nil || port == 0 || (c.Mode != "wireguard" && c.Mode != "tcp") {
+	if err != nil || port == 0 || (!c.usesWireGuard() && !c.usesTailscale() && c.Mode != "tcp") {
 		return link{}, errors.New("Check the proxy port and mode.")
 	}
 	l.Proxy = netip.AddrPortFrom(ip, uint16(port)).String()
@@ -117,7 +121,14 @@ func testProxy(ctx context.Context, c config) status {
 		return s
 	}
 	s.Message = "HTTPS through SOCKS5 works."
-	if c.Mode == "wireguard" {
+	if c.usesTailscale() {
+		if err := tailscaleReady(); err != nil {
+			s.Message = err.Error()
+			return s
+		}
+		s.Message = "HTTPS works and Tailscale is running. Apply to connect through the proxy."
+	}
+	if c.usesWireGuard() {
 		conn, _, err := associate(ctx, l.Proxy)
 		if err != nil {
 			s.Message = "HTTPS works, but this proxy did not accept UDP relay."
@@ -138,6 +149,7 @@ type monitor struct {
 	config   config
 	link     link
 	wg       *relay
+	ts       *tailscaleRelay
 	stopTCP  func()
 	next     time.Time
 	failures int
@@ -158,6 +170,10 @@ func (m *monitor) report(state, msg string) {
 }
 
 func (m *monitor) stop() {
+	if m.ts != nil {
+		m.ts.stop()
+		m.ts = nil
+	}
 	if m.stopTCP != nil {
 		m.stopTCP()
 		m.stopTCP = nil
@@ -171,6 +187,65 @@ func (m *monitor) stop() {
 	if err := restorePeer(); err != nil {
 		fmt.Fprintln(os.Stderr, err)
 	}
+}
+
+func (m *monitor) connect(ctx context.Context) error {
+	c, proxy := m.config, m.link.Proxy
+	var err error
+	if c.Mode == "tcp" {
+		if m.stopTCP == nil {
+			m.stopTCP, err = startTCP(ctx, proxy)
+			if err != nil {
+				return err
+			}
+		}
+		m.report("active", "LAN IPv4 TCP and DNS use SOCKS5.")
+		return nil
+	}
+	if c.usesTailscale() {
+		if err := tailscaleReady(); err != nil {
+			return err
+		}
+	}
+	if c.usesWireGuard() {
+		if m.wg == nil {
+			m.wg, err = startRelay(ctx, proxy)
+			if err != nil {
+				return err
+			}
+		}
+		if !m.wg.check(ctx) {
+			return errors.New("VPN check failed. Restoring normal routing. Check SOCKS5 UDP forwarding.")
+		}
+	}
+	if c.usesTailscale() {
+		if m.ts == nil {
+			m.ts, err = startTailscale(ctx, proxy)
+			if err != nil {
+				return err
+			}
+		} else if _, err := run("nft", "list", "table", "inet", "auto_socks_ts"); err != nil {
+			return errors.New("Tailscale forwarding rules are missing. Retrying.")
+		}
+		return m.reportTailscale()
+	}
+	m.report("active", "WireGuard is connected through SOCKS5.")
+	return nil
+}
+
+func (m *monitor) reportTailscale() error {
+	online, err := m.ts.connected(time.Now())
+	if err != nil {
+		return err
+	}
+	if !online {
+		m.report("checking", "Waiting for Tailscale to open a TCP connection through SOCKS5.")
+	} else if m.wg != nil {
+		m.report("active", "WireGuard and Tailscale TCP are connected through SOCKS5.")
+	} else {
+		m.report("active", "Tailscale TCP is connected through SOCKS5.")
+	}
+	return nil
 }
 
 func (m *monitor) step(ctx context.Context) {
@@ -204,9 +279,16 @@ func (m *monitor) step(ctx context.Context) {
 		}
 	}
 	if time.Now().Before(m.next) {
+		if m.ts != nil && m.failures == 0 {
+			if err := m.reportTailscale(); err != nil {
+				m.stop()
+				m.report("error", err.Error())
+				m.next = time.Now().Add(checkInterval)
+			}
+		}
 		return
 	}
-	active := m.wg != nil || m.stopTCP != nil
+	active := m.wg != nil || m.ts != nil || m.stopTCP != nil
 	if !active {
 		m.report("checking", "Checking internet access through SOCKS5.")
 	}
@@ -228,25 +310,7 @@ func (m *monitor) step(ctx context.Context) {
 			m.stop()
 			return
 		}
-		if c.Mode == "tcp" {
-			if m.stopTCP == nil {
-				m.stopTCP, err = startTCP(ctx, l.Proxy)
-			}
-			if err == nil {
-				m.report("active", "LAN IPv4 TCP and DNS use SOCKS5.")
-			}
-		} else {
-			if m.wg == nil {
-				m.wg, err = startRelay(ctx, l.Proxy)
-			}
-			if err == nil && !m.wg.check(ctx) {
-				err = errors.New("VPN check failed. Restoring normal routing. Check SOCKS5 UDP forwarding.")
-			}
-			if err == nil {
-				m.report("active", "WireGuard is connected through SOCKS5.")
-			}
-		}
-		if err != nil {
+		if err := m.connect(ctx); err != nil {
 			m.stop()
 			m.report("error", err.Error())
 		}
@@ -268,6 +332,9 @@ func main() {
 	}
 	if _, err := run("nft", "list", "table", "ip", "auto_socks"); err == nil {
 		clearTCP()
+	}
+	if _, err := run("nft", "list", "table", "inet", "auto_socks_ts"); err == nil {
+		clearTailscale()
 	}
 	m := monitor{}
 	defer m.stop()

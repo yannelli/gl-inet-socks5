@@ -10,7 +10,7 @@ import tempfile
 
 ROOT = Path(__file__).resolve().parent
 PACKAGE = 'gl-sdk4-ui-autosocks'
-VERSION = '0.1.0-1'
+VERSION = '0.2.0-1'
 ARCH = 'aarch64_cortex-a53_neon-vfpv4'
 
 
