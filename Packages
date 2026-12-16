@@ -1,0 +1,12 @@
+Package: gl-sdk4-ui-autosocks
+Version: 0.2.0-1
+Architecture: aarch64_cortex-a53_neon-vfpv4
+Section: net
+Depends: curl, ca-bundle, ip-full, ubus, libuci-lua, lua-cjson, nftables-json, wireguard-tools
+Installed-Size: 6363643
+License: MIT
+Filename: gl-sdk4-ui-autosocks_0.2.0-1_aarch64_cortex-a53_neon-vfpv4.ipk
+Size: 2612460
+SHA256sum: 006603a7df406c53fc47469a17bdc2879c1dde0d5cac31b438cf9b0daf332d2c
+Description: Automatic uplink SOCKS5 routing for GL.iNet BE3600 firmware 4.10.3
+
